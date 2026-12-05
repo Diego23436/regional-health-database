@@ -1,0 +1,39 @@
+# PersistentVolume (PV) = a piece of storage that exists OUTSIDE the Pod life cycle.
+# hostPath = a folder on the node (minikube node). Good for a single-node lab; use network/cloud storage in production.
+# Retain = if the PVC is deleted, the data is kept on disk (important for patient records).
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: health-db-pv
+  labels:
+    type: local
+    purpose: database
+spec:
+  storageClassName: local-health
+  capacity:
+    storage: 2Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  hostPath:
+    path: /data/health-db
+    type: DirectoryOrCreate
+---
+# Second PV for the daily backups (bonus: data survives even a database corruption).
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: health-backup-pv
+  labels:
+    type: local
+    purpose: backup
+spec:
+  storageClassName: local-health
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  hostPath:
+    path: /data/health-backup
+    type: DirectoryOrCreate

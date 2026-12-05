@@ -1,0 +1,33 @@
+# PersistentVolumeClaim (PVC) = the Pod's REQUEST for storage.
+# The Pod never points to the disk directly: it points to the PVC, and Kubernetes binds the PVC to a matching PV.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: health-db-pvc
+  namespace: health-db
+spec:
+  storageClassName: local-health
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+  selector:
+    matchLabels:
+      purpose: database
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: health-backup-pvc
+  namespace: health-db
+spec:
+  storageClassName: local-health
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  selector:
+    matchLabels:
+      purpose: backup

@@ -1,0 +1,10 @@
+# StorageClass for LOCAL storage (a folder on the node's disk).
+# no-provisioner = Kubernetes does not create volumes by itself: the admin creates the PV by hand (static provisioning).
+# WaitForFirstConsumer = the PVC is bound only when a Pod needs it, so the Pod is placed on the node that has the disk.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: local-health
+provisioner: kubernetes.io/no-provisioner
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain
