@@ -1,0 +1,64 @@
+# SQL run by PostgreSQL only on its FIRST start (when the data folder is empty).
+# If the data survives a Pod restart, this script does NOT run again: that is the proof of persistence.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+  namespace: health-db
+data:
+  01-schema.sql: |
+    CREATE TABLE facilities (
+      id        SERIAL PRIMARY KEY,
+      name      VARCHAR(120) NOT NULL,
+      town      VARCHAR(60)  NOT NULL,
+      region    VARCHAR(40)  NOT NULL
+    );
+
+    CREATE TABLE patients (
+      id            SERIAL PRIMARY KEY,
+      patient_code  VARCHAR(20) UNIQUE NOT NULL,
+      full_name     VARCHAR(120) NOT NULL,
+      sex           CHAR(1) CHECK (sex IN ('M', 'F')),
+      date_of_birth DATE,
+      phone         VARCHAR(20),
+      region        VARCHAR(40) NOT NULL,
+      created_at    TIMESTAMPTZ DEFAULT now()
+    );
+
+    CREATE TABLE consultations (
+      id          SERIAL PRIMARY KEY,
+      patient_id  INT REFERENCES patients(id) ON DELETE CASCADE,
+      facility_id INT REFERENCES facilities(id),
+      visit_date  DATE DEFAULT CURRENT_DATE,
+      diagnosis   VARCHAR(200),
+      treatment   VARCHAR(200)
+    );
+
+    CREATE VIEW regional_summary AS
+      SELECT p.region,
+             COUNT(DISTINCT p.id) AS patients,
+             COUNT(c.id)          AS consultations
+      FROM patients p
+      LEFT JOIN consultations c ON c.patient_id = p.id
+      GROUP BY p.region
+      ORDER BY p.region;
+  02-seed.sql: |
+    -- Sample data only (fictional patients).
+    INSERT INTO facilities (name, town, region) VALUES
+      ('Regional Hospital Douala', 'Douala', 'Littoral'),
+      ('Regional Hospital Bafoussam', 'Bafoussam', 'West'),
+      ('Central Hospital Yaounde', 'Yaounde', 'Centre');
+
+    INSERT INTO patients (patient_code, full_name, sex, date_of_birth, phone, region) VALUES
+      ('LT-0001', 'Ngo Bassong Marie', 'F', '1990-04-12', '+237677112233', 'Littoral'),
+      ('LT-0002', 'Ekane Paul', 'M', '1985-09-30', '+237699445566', 'Littoral'),
+      ('WE-0001', 'Tchoupo Alain', 'M', '2001-01-18', '+237655778899', 'West'),
+      ('WE-0002', 'Kamga Sandrine', 'F', '1996-07-05', '+237670123456', 'West'),
+      ('CE-0001', 'Ateba Joseph', 'M', '1978-11-22', '+237691234567', 'Centre');
+
+    INSERT INTO consultations (patient_id, facility_id, visit_date, diagnosis, treatment) VALUES
+      (1, 1, '2026-11-20', 'Malaria', 'Artemether-lumefantrine'),
+      (2, 1, '2026-11-25', 'Hypertension follow-up', 'Amlodipine'),
+      (3, 2, '2026-11-28', 'Typhoid fever', 'Ciprofloxacin'),
+      (4, 2, '2026-12-01', 'Prenatal visit', 'Iron and folic acid'),
+      (5, 3, '2026-12-02', 'Diabetes follow-up', 'Metformin');
