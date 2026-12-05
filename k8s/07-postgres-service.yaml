@@ -1,0 +1,13 @@
+# Stable internal name "postgres" for the database. Pods change IP when they restart; the Service name does not.
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: health-db
+spec:
+  type: ClusterIP
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432

@@ -1,0 +1,37 @@
+# Bonus: automatic backup. Every day at 01:00 a Job runs pg_dump and saves the file on the backup PVC.
+# Run it now for the demo: kubectl create job --from=cronjob/postgres-backup manual-backup -n health-db
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+  namespace: health-db
+spec:
+  schedule: "0 1 * * *"
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: backup
+              image: postgres:17-alpine
+              envFrom:
+                - secretRef:
+                    name: postgres-secret
+              command:
+                - sh
+                - -c
+                - >
+                  PGPASSWORD="$POSTGRES_PASSWORD"
+                  pg_dump -h postgres -U "$POSTGRES_USER" "$POSTGRES_DB"
+                  > /backup/healthdb-$(date +%Y%m%d-%H%M).sql
+                  && ls -lh /backup
+              volumeMounts:
+                - name: backup-storage
+                  mountPath: /backup
+          volumes:
+            - name: backup-storage
+              persistentVolumeClaim:
+                claimName: health-backup-pvc
