@@ -1,0 +1,43 @@
+# THE PROBLEM (for comparison): the same database WITHOUT a PersistentVolume.
+# emptyDir lives and dies with the Pod: when the Pod restarts, all patient records are lost.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: health-demo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres-temp
+  namespace: health-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres-temp
+  template:
+    metadata:
+      labels:
+        app: postgres-temp
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17-alpine
+          env:
+            - name: POSTGRES_DB
+              value: healthdb
+            - name: POSTGRES_USER
+              value: health_admin
+            - name: POSTGRES_PASSWORD
+              value: Health@2026
+          volumeMounts:
+            - name: temp-storage
+              mountPath: /var/lib/postgresql/data
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "health_admin", "-d", "healthdb"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      volumes:
+        - name: temp-storage
+          emptyDir: {}
